@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ВКомпакте — Компактная соцсеть</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-2: #1f2430;
+      --border: #2b3140;
+      --text: #eef1f6;
+      --muted: #98a2b3;
+      --accent: #4f7cff;
+      --accent-hover: #3d69eb;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: var(--text);
+    }
+
+    button {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.15s ease;
+    }
+
+    button:hover { background: #272d3c; }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.small { padding: 5px 10px; font-size: 12px; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    input, textarea, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    textarea { resize: vertical; min-height: 76px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card h2, .card h3 {
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    .muted { color: var(--muted); font-size: 13px; }
+    .row { display: flex; align-items: center; gap: 10px; }
+    .between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .stack > * + * { margin-top: 10px; }
+
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .avatar.sm { width: 32px; height: 32px; }
+    .avatar.lg { width: 76px; height: 76px; }
+
+    .pill {
+      display: inline-block;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .comments-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .comment-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .auth-box {
+      max-width: 420px;
+      margin: 40px auto;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      z-index: 100;
+      max-width: 340px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Экран входа / регистрации -->
+    <div id="authSection" class="card auth-box">
+      <div class="brand" style="margin-bottom: 12px;">
+        <span>ВКомпакте</span>
+        <span class="brand-badge">WebP + Лимиты</span>
+      </div>
+      <p class="muted" style="margin-bottom: 14px;">
+        Вход и регистрация через Supabase. Укажите email, пароль, а при регистрации — имя и @username.
+      </p>
+
+      <div class="row" style="margin-bottom: 12px;">
+        <button id="tabLogin" class="active" style="flex:1;" onclick="switchAuthMode('login')">Вход</button>
+        <button id="tabRegister" style="flex:1;" onclick="switchAuthMode('register')">Регистрация</button>
+      </div>
+
+      <form id="authForm" class="stack" onsubmit="handleAuthSubmit(event)">
+        <div id="registerFields" class="stack hidden">
+          <div>
+            <label class="muted">Имя в профиле</label>
+            <input type="text" id="regName" placeholder="Например, Саня" maxlength="40" />
+          </div>
+          <div>
+            <label class="muted">Уникальный ник (латиница/цифры, без пробелов)</label>
+            <input type="text" id="regUsername" placeholder="sanya_pro" maxlength="24" />
+          </div>
+        </div>
+        <div>
+          <label class="muted">Email</label>
+          <input type="email" id="authEmail" required placeholder="friend@example.com" />
+        </div>
+        <div>
+          <label class="muted">Пароль (минимум 6 символов)</label>
+          <input type="password" id="authPassword" required minlength="6" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="primary" id="authSubmitBtn">Войти</button>
+      </form>
+    </div>
+
+    <!-- Основное приложение -->
+    <div id="appSection" class="hidden">
+      <header class="topbar">
+        <div class="brand">
+          <span>ВКомпакте</span>
+          <span class="brand-badge" id="myHandleBadge">@user</span>
+        </div>
+        <div class="nav-tabs">
+          <button id="navFeed" class="active" onclick="showPage('feed')">Главная</button>
+          <button id="navGroups" onclick="showPage('groups')">Группы</button>
+          <button id="navProfile" onclick="showPage('profile')">Профиль</button>
+          <button class="small" onclick="signOut()">Выйти</button>
+        </div>
+      </header>
+
+      <div class="grid">
+        <!-- Левая колонка: мини-профиль и лимиты -->
+        <aside>
+          <div class="card">
+            <div class="row" style="margin-bottom: 12px;">
+              <img id="sideAvatar" class="avatar" src="" alt="Аватар" />
+              <div>
+                <div id="sideName" style="font-weight: 700;">Имя</div>
+                <div id="sideUsername" class="muted">@username</div>
+              </div>
+            </div>
+            <div class="row" style="gap: 14px; font-size: 13px;">
+              <span>Подписок: <strong id="sideFollowingCount">0</strong></span>
+              <span>Подписчиков: <strong id="sideFollowersCount">0</strong></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Лимиты «ВКомпакте»</h3>
+            <div class="stack" style="font-size: 13px; color: var(--muted);">
+              <div>• Аватарка: <strong>150×150 WebP</strong>, перезапись старого файла (<code>upsert: true</code>).</div>
+              <div>• Пост: до <strong>500</strong> символов.</div>
+              <div>• Комментарий: до <strong>200</strong> символов, до <strong>15</strong> на пост, кулдаун <strong>5 сек</strong>.</div>
+              <div>• Ник (<code>@username</code>) менять нельзя.</div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Правая колонка: вкладки -->
+        <main>
+          <!-- ГЛАВНАЯ -->
+          <section id="pageFeed">
+            <div class="card">
+              <h2>Новый пост</h2>
+              <form class="stack" onsubmit="createPost(event)">
+                <textarea id="postText" maxlength="500" placeholder="Что нового? (до 500 символов)" required></textarea>
+                <div class="between">
+                  <select id="postGroupSelect" style="max-width: 260px;">
+                    <option value="">Просто в ленту / профиль</option>
+                  </select>
+                  <button type="submit" class="primary">Опубликовать</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="between" style="margin-bottom: 12px; flex-wrap: wrap;">
+                <h2 style="margin: 0;">Лента постов</h2>
+                <div class="row">
+                  <button id="feedModeRandom" class="small active" onclick="setFeedMode('random')">Случайный порядок</button>
+                  <button id="feedModeFollowing" class="small" onclick="setFeedMode('following')">Подписки</button>
+                  <button class="small" onclick="refreshAll()">Обновить</button>
+                </div>
+              </div>
+              <div id="feedList" class="stack"></div>
+            </div>
+          </section>
+
+          <!-- ГРУППЫ -->
+          <section id="pageGroups" class="hidden">
+            <div class="card">
+              <h2>Создать группу</h2>
+              <form class="stack" onsubmit="createGroup(event)">
+                <input type="text" id="groupTitle" maxlength="60" placeholder="Название группы" required />
+                <textarea id="groupDesc" maxlength="240" placeholder="Короткое описание группы"></textarea>
+                <button type="submit" class="primary">Создать группу</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="between" style="margin-bottom: 12px; flex-wrap: wrap;">
+                <h2 style="margin: 0;">Поиск групп</h2>
+                <input type="search" id="groupSearchInput" style="max-width: 280px;" placeholder="Поиск по названию или описанию..." oninput="renderGroups()" />
+              </div>
+              <div id="groupsList" class="stack"></div>
+            </div>
+          </section>
+
+          <!-- ПРОФИЛЬ -->
+          <section id="pageProfile" class="hidden">
+            <div class="card">
+              <h2>Настройки профиля</h2>
+              <div class="row" style="margin-bottom: 14px;">
+                <img id="profileAvatarPreview" class="avatar lg" src="" alt="Аватар" />
+                <div class="stack" style="flex: 1;">
+                  <div class="muted">Новая аватарка сжимается в браузере до 150×150 WebP и заменяет старую на сервере.</div>
+                  <input type="file" id="avatarFileInput" accept="image/*" onchange="handleAvatarUpload(event)" />
+                </div>
+              </div>
+
+              <form class="stack" onsubmit="updateProfileName(event)">
+                <div>
+                  <label class="muted">Имя</label>
+                  <input type="text" id="profileNameInput" maxlength="40" required />
+                </div>
+                <div>
+                  <label class="muted">Username (неизменяемый)</label>
+                  <input type="text" id="profileUsernameInput" disabled />
+                </div>
+                <button type="submit" class="primary">Сохранить имя</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Мои посты</h3>
+              <div id="myPostsList" class="stack"></div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const SUPABASE_URL = "https://zwzhdjjzrgncmfvsskls.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_UO85mfrq3Jw-dHdNSwDm4Q_SiUZ62l7";
+    const MAX_COMMENTS_PER_POST = 15;
+    const COMMENT_COOLDOWN_MS = 5000;
+    const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150">
+        <rect width="150" height="150" fill="#1f2430"/>
+        <circle cx="75" cy="58" r="26" fill="#4f7cff"/>
+        <path d="M25 135c0-26 22-44 50-44s50 18 50 44" fill="#4f7cff"/>
+      </svg>`
+    );
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let authMode = "login";
+    let sessionUser = null;
+    let currentProfile = null;
+    let allUsers = {};
+    let allGroups = [];
+    let allPosts = [];
+    let feedMode = "random";
+    let shuffledFeedIds = [];
+    let lastCommentAt = 0;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function switchAuthMode(mode) {
+      authMode = mode;
+      document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+      document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+      document.getElementById("registerFields").classList.toggle("hidden", mode !== "register");
+      document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Войти" : "Зарегистрироваться";
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const btn = document.getElementById("authSubmitBtn");
+      btn.disabled = true;
+
+      try {
+        if (authMode === "login") {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          sessionUser = data.user;
+          await ensureUserProfileRow();
+          await bootApp();
+          showToast("Вход выполнен");
+        } else {
+          const name = document.getElementById("regName").value.trim();
+          const username = document.getElementById("regUsername").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+          if (!name || username.length < 2) {
+            throw new Error("Укажите имя и корректный username (минимум 2 латинских символа/цифры).");
+          }
+
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) throw error;
+          if (!data.user) {
+            throw new Error("Проверьте почту или отключите Confirm email в настройках Supabase.");
+          }
+          sessionUser = data.user;
+
+          const { error: insertErr } = await sb.from("users").upsert({
+            id: sessionUser.id,
+            username,
+            name,
+            avatar_url: null,
+            following: []
+          });
+          if (insertErr) throw insertErr;
+
+          await bootApp();
+          showToast("Аккаунт создан!");
+        }
+      } catch (err) {
+        showToast(err.message || "Ошибка авторизации");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function ensureUserProfileRow() {
+      if (!sessionUser) return;
+      const { data } = await sb.from("users").select("*").eq("id", sessionUser.id).maybeSingle();
+      if (!data) {
+        const fallbackHandle = "user_" + sessionUser.id.slice(0, 6);
+        await sb.from("users").insert({
+          id: sessionUser.id,
+          username: fallbackHandle,
+          name: sessionUser.email ? sessionUser.email.split("@")[0] : "Участник",
+          avatar_url: null,
+          following: []
+        });
+      }
+    }
+
+    async function signOut() {
+      await sb.auth.signOut();
+      sessionUser = null;
+      currentProfile = null;
+      document.getElementById("appSection").classList.add("hidden");
+      document.getElementById("authSection").classList.remove("hidden");
+    }
+
+    function showPage(page) {
+      ["feed", "groups", "profile"].forEach((p) => {
+        document.getElementById("page" + p[0].toUpperCase() + p.slice(1)).classList.toggle("hidden", p !== page);
+        document.getElementById("nav" + p[0].toUpperCase() + p.slice(1)).classList.toggle("active", p === page);
+      });
+    }
+
+    async function bootApp() {
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("appSection").classList.remove("hidden");
+      await refreshAll(true);
+    }
+
+    async function refreshAll(reshuffle = false) {
+      const [usersRes, groupsRes, postsRes] = await Promise.all([
+        sb.from("users").select("*"),
+        sb.from("groups").select("*").order("id", { ascending: false }),
+        sb.from("posts").select("*").order("created_at", { ascending: false })
+      ]);
+
+      if (usersRes.error) showToast("Ошибка users: " + usersRes.error.message);
+      if (groupsRes.error) showToast("Ошибка groups: " + groupsRes.error.message);
+      if (postsRes.error) showToast("Ошибка posts: " + postsRes.error.message);
+
+      allUsers = {};
+      (usersRes.data || []).forEach((u) => {
+        u.following = Array.isArray(u.following) ? u.following : [];
+        allUsers[u.id] = u;
+      });
+
+      currentProfile = allUsers[sessionUser.id] || {
+        id: sessionUser.id,
+        username: "user",
+        name: "Пользователь",
+        avatar_url: null,
+        following: []
+      };
+
+      allGroups = (groupsRes.data || []).map((g) => ({
+        ...g,
+        members: Array.isArray(g.members) ? g.members : []
+      }));
+
+      allPosts = (postsRes.data || []).map((p) => ({
+        ...p,
+        likes: Array.isArray(p.likes) ? p.likes : [],
+        comments: Array.isArray(p.comments) ? p.comments : []
+      }));
+
+      if (reshuffle || shuffledFeedIds.length === 0) {
+        shuffledFeedIds = shuffleArray(allPosts.map((p) => p.id));
+      } else {
+        const existingSet = new Set(allPosts.map((p) => p.id));
+        shuffledFeedIds = shuffledFeedIds.filter((id) => existingSet.has(id));
+        const inShuffle = new Set(shuffledFeedIds);
+        allPosts.forEach((p) => {
+          if (!inShuffle.has(p.id)) shuffledFeedIds.unshift(p.id);
+        });
+      }
+
+      renderSidebarAndProfile();
+      renderGroupSelect();
+      renderFeed();
+      renderGroups();
+      renderMyPosts();
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function renderSidebarAndProfile() {
+      const av = currentProfile.avatar_url || DEFAULT_AVATAR;
+      document.getElementById("sideAvatar").src = av;
+      document.getElementById("profileAvatarPreview").src = av;
+      document.getElementById("sideName").textContent = currentProfile.name;
+      document.getElementById("sideUsername").textContent = "@" + currentProfile.username;
+      document.getElementById("myHandleBadge").textContent = "@" + currentProfile.username;
+      document.getElementById("profileNameInput").value = currentProfile.name;
+      document.getElementById("profileUsernameInput").value = "@" + currentProfile.username;
+
+      const followingCount = (currentProfile.following || []).length;
+      const followersCount = Object.values(allUsers).filter(
+        (u) => Array.isArray(u.following) && u.following.includes(currentProfile.id)
+      ).length;
+
+      document.getElementById("sideFollowingCount").textContent = followingCount;
+      document.getElementById("sideFollowersCount").textContent = followersCount;
+    }
+
+    function renderGroupSelect() {
+      const sel = document.getElementById("postGroupSelect");
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">Просто в ленту / профиль</option>`;
+      allGroups.forEach((g) => {
+        const opt = document.createElement("option");
+        opt.value = g.id;
+        opt.textContent = "Группа: " + g.title;
+        sel.appendChild(opt);
+      });
+      if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    }
+
+    function setFeedMode(mode) {
+      feedMode = mode;
+      document.getElementById("feedModeRandom").classList.toggle("active", mode === "random");
+      document.getElementById("feedModeFollowing").classList.toggle("active", mode === "following");
+      if (mode === "random") shuffledFeedIds = shuffleArray(allPosts.map((p) => p.id));
+      renderFeed();
+    }
+
+    function renderFeed() {
+      const container = document.getElementById("feedList");
+      let list = [];
+
+      if (feedMode === "following") {
+        const followingSet = new Set(currentProfile.following || []);
+        list = allPosts.filter((p) => followingSet.has(p.author_id) || p.author_id === currentProfile.id);
+      } else {
+        const map = new Map(allPosts.map((p) => [p.id, p]));
+        list = shuffledFeedIds.map((id) => map.get(id)).filter(Boolean);
+      }
+
+      if (list.length === 0) {
+        container.innerHTML = `<p class="muted">Пока здесь пусто. Напишите первый пост или подпишитесь на кого-нибудь!</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map((p) => renderPostCard(p)).join("");
+    }
+
+    function renderMyPosts() {
+      const container = document.getElementById("myPostsList");
+      const mine = allPosts.filter((p) => p.author_id === currentProfile.id);
+      if (mine.length === 0) {
+        container.innerHTML = `<p class="muted">Вы ещё ничего не опубликовали.</p>`;
+        return;
+      }
+      container.innerHTML = mine.map((p) => renderPostCard(p)).join("");
+    }
+
+    function renderPostCard(post) {
+      const author = allUsers[post.author_id] || { name: "Участник", username: "user", avatar_url: null };
+      const group = post.group_id ? allGroups.find((g) => g.id === post.group_id) : null;
+      const isMe = post.author_id === currentProfile.id;
+      const isFollowing = (currentProfile.following || []).includes(post.author_id);
+      const likedByMe = post.likes.includes(currentProfile.id);
+      const comments = post.comments || [];
+
+      const commentsHtml = comments.map((c) => {
+        const cAuthor = allUsers[c.user_id] || { name: c.user_name || "Участник", username: c.username || "user" };
+        return `
+          <div class="comment-item">
+            <strong>${escapeHtml(cAuthor.name)}</strong> <span class="muted">@${escapeHtml(cAuthor.username)}</span>
+            <div style="margin-top: 3px;">${escapeHtml(c.text)}</div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <article class="card" style="margin-bottom: 0; background: var(--bg);">
+          <div class="between" style="margin-bottom: 8px;">
+            <div class="row">
+              <img class="avatar sm" src="${author.avatar_url || DEFAULT_AVATAR}" alt="" />
+              <div>
+                <div style="font-weight: 600; font-size: 14px;">${escapeHtml(author.name)} <span class="muted">@${escapeHtml(author.username)}</span></div>
+                <div class="muted">${new Date(post.created_at).toLocaleString("ru-RU")} ${group ? `• <span class="pill">${escapeHtml(group.title)}</span>` : ""}</div>
+              </div>
+            </div>
+            ${!isMe ? `
+              <button class="small ${isFollowing ? "active" : ""}" onclick="toggleFollow('${post.author_id}')">
+                ${isFollowing ? "Вы подписаны" : "Подписаться"}
+              </button>
+            ` : ""}
+          </div>
+
+          <p style="white-space: pre-wrap; margin-bottom: 10px;">${escapeHtml(post.text)}</p>
+
+          <div class="row" style="gap: 8px;">
+            <button class="small ${likedByMe ? "active" : ""}" onclick="toggleLike('${post.id}')">
+              ♥ ${post.likes.length}
+            </button>
+            <span class="muted">Комментариев: ${comments.length}/${MAX_COMMENTS_PER_POST}</span>
+          </div>
+
+          <div class="comments-box">
+            ${commentsHtml}
+            <form class="row" style="margin-top: 8px;" onsubmit="addComment(event, '${post.id}')">
+              <input type="text" id="cmt-${post.id}" maxlength="200" placeholder="Комментарий до 200 симв. (кулдаун 5 сек)" ${comments.length >= MAX_COMMENTS_PER_POST ? "disabled" : ""} required />
+              <button type="submit" class="small primary" ${comments.length >= MAX_COMMENTS_PER_POST ? "disabled" : ""}>Отправить</button>
+            </form>
+          </div>
+        </article>
+      `;
+    }
+
+    async function createPost(e) {
+      e.preventDefault();
+      const textarea = document.getElementById("postText");
+      const text = textarea.value.trim();
+      const groupId = document.getElementById("postGroupSelect").value || null;
+      if (!text) return;
+      if (text.length > 500) {
+        showToast("Максимум 500 символов");
+        return;
+      }
+
+      const { error } = await sb.from("posts").insert({
+        author_id: currentProfile.id,
+        group_id: groupId,
+        text,
+        likes: [],
+        comments: []
+      });
+
+      if (error) {
+        showToast("Ошибка публикации: " + error.message);
+        return;
+      }
+
+      textarea.value = "";
+      showToast("Пост опубликован");
+      await refreshAll(true);
+    }
+
+    async function toggleLike(postId) {
+      const post = allPosts.find((p) => p.id === postId);
+      if (!post) return;
+      const set = new Set(post.likes);
+      if (set.has(currentProfile.id)) set.delete(currentProfile.id);
+      else set.add(currentProfile.id);
+
+      const nextLikes = [...set];
+      const { error } = await sb.from("posts").update({ likes: nextLikes }).eq("id", postId);
+      if (error) {
+        showToast("Ошибка лайка: " + error.message);
+        return;
+      }
+      post.likes = nextLikes;
+      renderFeed();
+      renderMyPosts();
+    }
+
+    async function addComment(e, postId) {
+      e.preventDefault();
+      const now = Date.now();
+      if (now - lastCommentAt < COMMENT_COOLDOWN_MS) {
+        const left = Math.ceil((COMMENT_COOLDOWN_MS - (now - lastCommentAt)) / 1000);
+        showToast(`Подождите ${left} сек перед следующим комментарием`);
+        return;
+      }
+
+      const input = document.getElementById("cmt-" + postId);
+      const text = input.value.trim();
+      if (!text) return;
+      if (text.length > 200) {
+        showToast("Комментарий не длиннее 200 символов");
+        return;
+      }
+
+      const post = allPosts.find((p) => p.id === postId);
+      if (!post) return;
+      if ((post.comments || []).length >= MAX_COMMENTS_PER_POST) {
+        showToast("Достигнут лимит комментариев на этот пост");
+        return;
+      }
+
+      const nextComments = [
+        ...post.comments,
+        {
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+          user_id: currentProfile.id,
+          user_name: currentProfile.name,
+          username: currentProfile.username,
+          text,
+          created_at: new Date().toISOString()
+        }
+      ];
+
+      const { error } = await sb.from("posts").update({ comments: nextComments }).eq("id", postId);
+      if (error) {
+        showToast("Ошибка комментария: " + error.message);
+        return;
+      }
+
+      lastCommentAt = now;
+      input.value = "";
+      post.comments = nextComments;
+      renderFeed();
+      renderMyPosts();
+    }
+
+    async function toggleFollow(targetUserId) {
+      if (targetUserId === currentProfile.id) return;
+      const set = new Set(currentProfile.following || []);
+      if (set.has(targetUserId)) set.delete(targetUserId);
+      else set.add(targetUserId);
+
+      const nextFollowing = [...set];
+      const { error } = await sb.from("users").update({ following: nextFollowing }).eq("id", currentProfile.id);
+      if (error) {
+        showToast("Ошибка подписки: " + error.message);
+        return;
+      }
+
+      currentProfile.following = nextFollowing;
+      allUsers[currentProfile.id] = currentProfile;
+      renderSidebarAndProfile();
+      renderFeed();
+      showToast(set.has(targetUserId) ? "Вы подписались" : "Подписка отменена");
+    }
+
+    async function createGroup(e) {
+      e.preventDefault();
+      const titleInput = document.getElementById("groupTitle");
+      const descInput = document.getElementById("groupDesc");
+      const title = titleInput.value.trim();
+      const description = descInput.value.trim();
+      if (!title) return;
+
+      const { error } = await sb.from("groups").insert({
+        title,
+        description,
+        creator_id: currentProfile.id,
+        members: [currentProfile.id]
+      });
+
+      if (error) {
+        showToast("Ошибка создания группы: " + error.message);
+        return;
+      }
+
+      titleInput.value = "";
+      descInput.value = "";
+      showToast("Группа создана");
+      await refreshAll(false);
+    }
+
+    async function toggleJoinGroup(groupId) {
+      const grp = allGroups.find((g) => g.id === groupId);
+      if (!grp) return;
+      const set = new Set(grp.members || []);
+      if (set.has(currentProfile.id)) set.delete(currentProfile.id);
+      else set.add(currentProfile.id);
+
+      const nextMembers = [...set];
+      const { error } = await sb.from("groups").update({ members: nextMembers }).eq("id", groupId);
+      if (error) {
+        showToast("Ошибка вступления: " + error.message);
+        return;
+      }
+      grp.members = nextMembers;
+      renderGroups();
+    }
+
+    function renderGroups() {
+      const q = (document.getElementById("groupSearchInput").value || "").trim().toLowerCase();
+      const container = document.getElementById("groupsList");
+
+      const filtered = allGroups.filter((g) => {
+        if (!q) return true;
+        return (g.title || "").toLowerCase().includes(q) || (g.description || "").toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="muted">Группы не найдены.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((g) => {
+        const isMember = (g.members || []).includes(currentProfile.id);
+        return `
+          <div class="card" style="margin-bottom: 0; background: var(--bg);">
+            <div class="between">
+              <div>
+                <div style="font-weight: 700;">${escapeHtml(g.title)}</div>
+                <p class="muted" style="margin-top: 4px;">${escapeHtml(g.description || "Без описания")}</p>
+                <div class="muted" style="margin-top: 6px;">Участников: ${(g.members || []).length}</div>
+              </div>
+              <button class="small ${isMember ? "active" : ""}" onclick="toggleJoinGroup('${g.id}')">
+                ${isMember ? "В группе" : "Вступить"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function updateProfileName(e) {
+      e.preventDefault();
+      const nextName = document.getElementById("profileNameInput").value.trim();
+      if (!nextName) return;
+
+      const { error } = await sb.from("users").update({ name: nextName }).eq("id", currentProfile.id);
+      if (error) {
+        showToast("Ошибка сохранения имени: " + error.message);
+        return;
+      }
+
+      currentProfile.name = nextName;
+      allUsers[currentProfile.id].name = nextName;
+      renderSidebarAndProfile();
+      renderFeed();
+      renderMyPosts();
+      showToast("Имя обновлено");
+    }
+
+    function compressAvatarToWebp(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const size = 150;
+            const canvas = document.createElement("canvas");
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            canvas.toBlob(
+              (blob) => (blob ? resolve(blob) : reject(new Error("Не удалось сжать картинку"))),
+              "image/webp",
+              0.82
+            );
+          };
+          img.onerror = () => reject(new Error("Не удалось прочитать изображение"));
+          img.src = reader.result;
+        };
+        reader.onerror = () => reject(new Error("Ошибка чтения файла"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleAvatarUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      try {
+        showToast("Сжимаю аватарку до 150×150 WebP...");
+        const webpBlob = await compressAvatarToWebp(file);
+        const filePath = `${currentProfile.id}.webp`;
+
+        const { error: upErr } = await sb.storage
+          .from("avatars")
+          .upload(filePath, webpBlob, {
+            contentType: "image/webp",
+            upsert: true
+          });
+        if (upErr) throw upErr;
+
+        const { data: pub } = sb.storage.from("avatars").getPublicUrl(filePath);
+        const cacheBustedUrl = `${pub.publicUrl}?t=${Date.now()}`;
+
+        const { error: dbErr } = await sb
+          .from("users")
+          .update({ avatar_url: cacheBustedUrl })
+          .eq("id", currentProfile.id);
+        if (dbErr) throw dbErr;
+
+        currentProfile.avatar_url = cacheBustedUrl;
+        allUsers[currentProfile.id].avatar_url = cacheBustedUrl;
+        renderSidebarAndProfile();
+        renderFeed();
+        renderMyPosts();
+        showToast("Аватарка обновлена, старый файл перезаписан!");
+      } catch (err) {
+        showToast("Ошибка загрузки аватарки: " + err.message);
+      } finally {
+        e.target.value = "";
+      }
+    }
+
+    (async function init() {
+      const { data } = await sb.auth.getSession();
+      if (data.session?.user) {
+        sessionUser = data.session.user;
+        await ensureUserProfileRow();
+        await bootApp();
+      }
+    })();
+  </script>
+</body>
+</html>
